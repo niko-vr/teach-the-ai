@@ -1,0 +1,14 @@
+# Local Cloudflare dev (wrangler) only. Never commit this file.
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+.env
+.env.*
+!.env.example
+
+# Build output and local caches
+node_modules/
+.wrangler/
+dist/
+.DS_Store
+*.log

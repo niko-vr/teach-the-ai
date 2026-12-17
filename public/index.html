@@ -1,0 +1,1421 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teach the AI — learn by explaining</title>
+<meta name="description" content="Explain a school topic to Pip, a curious classmate. Pip only asks questions. Then you see a gap map of what you really know.">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 6c13 0 22 8.5 22 22 0 14-9 24-22 24S10 42 10 28C10 14.5 19 6 32 6Z' fill='%230f7a63'/%3E%3Ccircle cx='24' cy='28' r='4' fill='%23fff'/%3E%3Ccircle cx='40' cy='28' r='4' fill='%23fff'/%3E%3Ccircle cx='25' cy='28' r='1.8' fill='%230b3f34'/%3E%3Ccircle cx='41' cy='28' r='1.8' fill='%230b3f34'/%3E%3Cpath d='M26 38c2 2 10 2 12 0' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#fbfaf7;
+    --card:#ffffff;
+    --ink:#16221e;
+    --muted:#55675f;
+    --line:#dfe6e1;
+    --accent:#0f7a63;
+    --accent-ink:#0a5a49;
+    --accent-soft:#e6f3ee;
+    --ok:#1b6b44;
+    --ok-bg:#eaf5ee;
+    --miss:#8a5a08;
+    --miss-bg:#fbf3e2;
+    --wrong:#a32f2f;
+    --wrong-bg:#fbebeb;
+    --radius:16px;
+    --shadow:0 1px 2px rgba(22,34,30,.05), 0 14px 34px -22px rgba(22,34,30,.35);
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none !important}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);
+    font:17px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans",sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  p,h1,h2,ul,ol,dl,blockquote,figure{margin:0}
+  h1,h2{line-height:1.15;letter-spacing:-.02em;font-weight:700}
+  h1{font-size:clamp(29px,7.2vw,42px)}
+  h2{font-size:clamp(23px,5.4vw,30px)}
+  a{color:var(--accent-ink)}
+  :focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:8px}
+  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+  .skip-link{position:absolute;left:12px;top:-56px;z-index:20;background:var(--accent);color:#fff;padding:10px 14px;border-radius:10px;text-decoration:none;font-weight:650}
+  .skip-link:focus{top:12px}
+
+  /* header */
+  .site-head{border-bottom:1px solid var(--line);background:rgba(251,250,247,.92)}
+  .wrap{max-width:720px;margin:0 auto;padding:0 18px}
+  .head-inner{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:62px}
+  .brand{display:flex;align-items:center;gap:10px;min-width:0}
+  .brand-mark{width:30px;height:30px;flex:0 0 auto}
+  .brand-mark svg{width:100%;height:100%;display:block}
+  .brand-text{display:flex;flex-direction:column;line-height:1.15;min-width:0}
+  .brand-text strong{font-size:15.5px;letter-spacing:-.01em}
+  .brand-text span{font-size:11.5px;color:var(--muted);letter-spacing:.04em}
+  .lang{display:flex;gap:4px;background:#f1f3f0;border:1px solid var(--line);border-radius:999px;padding:3px}
+  .lang-btn{border:0;background:transparent;color:var(--muted);font:inherit;font-size:13px;font-weight:650;padding:7px 11px;border-radius:999px;cursor:pointer;min-height:34px}
+  .lang-btn[aria-pressed="true"]{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(22,34,30,.12)}
+
+  main{padding-top:26px;padding-bottom:56px}
+  .view{animation:view-in .28s ease both}
+  @keyframes view-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  /* hero */
+  .hero{display:flex;flex-direction:column;gap:14px;margin-bottom:24px}
+  .pip-hero{width:66px;height:66px}
+  .pip-hero svg{width:100%;height:100%;display:block}
+  .lede{margin-top:10px;color:var(--muted);font-size:17.5px;max-width:52ch}
+  .eyebrow{font-size:12.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--accent-ink);margin-bottom:8px}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
+
+  .label{display:block;font-weight:650;font-size:15px;margin-bottom:7px}
+  .input{
+    width:100%;font:inherit;color:inherit;background:#fff;border:1px solid #c9d3cd;border-radius:12px;
+    padding:13px 14px;min-height:50px;
+  }
+  .input::placeholder{color:#7b8a83}
+  .input:hover{border-color:#a9b8b0}
+  .textarea{min-height:128px;resize:vertical;line-height:1.5;display:block}
+
+  .chips-wrap{margin-top:16px}
+  .chips-label{display:block;font-size:13.5px;color:var(--muted);margin-bottom:8px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{
+    font:inherit;font-size:14px;background:#f4f7f4;border:1px solid var(--line);color:var(--ink);
+    padding:9px 13px;border-radius:999px;cursor:pointer;min-height:40px;
+  }
+  .chip:hover{background:var(--accent-soft);border-color:#bcd8cd}
+  .chip:active{transform:translateY(1px)}
+
+  .fieldset{border:0;padding:0;margin:20px 0 0}
+  .fieldset .label{padding:0}
+  .levels{display:flex;gap:8px;flex-wrap:wrap}
+  .level{position:relative;display:flex}
+  .level input{position:absolute;opacity:0;width:1px;height:1px}
+  .level span{
+    display:flex;align-items:center;justify-content:center;min-height:44px;padding:9px 15px;border-radius:999px;
+    border:1px solid var(--line);background:#fff;font-size:14.5px;cursor:pointer;
+  }
+  .level input:checked + span{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-ink);font-weight:650}
+  .level input:focus-visible + span{outline:3px solid var(--accent);outline-offset:2px}
+
+  .privacy{display:flex;gap:8px;align-items:flex-start;margin-top:20px;color:var(--muted);font-size:13.5px}
+  .privacy svg{flex:0 0 auto;width:16px;height:16px;margin-top:2px}
+
+  .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    font:inherit;font-size:15.5px;font-weight:650;min-height:50px;padding:12px 18px;border-radius:12px;
+    border:1px solid transparent;cursor:pointer;text-align:center;
+  }
+  .btn-primary{background:var(--accent);color:#fff}
+  .btn-primary:hover{background:var(--accent-ink)}
+  .btn-primary:disabled,.btn:disabled{opacity:.55;cursor:not-allowed}
+  .btn-ghost{background:#fff;border-color:#c9d3cd;color:var(--ink)}
+  .btn-ghost:hover{background:#f4f7f4}
+  .btn-quiet{background:transparent;border-color:transparent;color:var(--muted);padding:8px 4px;min-height:40px;font-size:14px}
+  .btn-quiet:hover{color:var(--ink)}
+  .fineprint{color:var(--muted);font-size:13px;margin-top:10px}
+
+  .notice{margin-bottom:16px;padding:13px 15px;border-radius:12px;border:1px solid #e8d3a8;background:#fdf6e6;color:#5d4405;font-size:15px}
+
+  /* session */
+  .session-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+  .pill{display:inline-block;max-width:100%;padding:6px 12px;border-radius:999px;background:var(--accent-soft);border:1px solid #cbe3d9;color:var(--accent-ink);font-size:13.5px;font-weight:650;overflow-wrap:anywhere}
+  .turn{margin-left:auto;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .banner{margin:12px 0 0;padding:9px 13px;border-radius:10px;background:#f1f3f0;border:1px dashed #c9d3cd;color:var(--muted);font-size:13px}
+
+  .thread{display:flex;flex-direction:column;gap:14px;margin:18px 0 6px}
+  .msg{display:flex;gap:10px;align-items:flex-start;animation:rise .3s ease both}
+  .msg-student{flex-direction:row-reverse}
+  .avatar{flex:0 0 34px;width:34px;height:34px;margin-top:2px}
+  .avatar svg{width:100%;height:100%;display:block}
+  .bubble{max-width:min(86%,46ch);background:#fff;border:1px solid var(--line);border-radius:14px;padding:11px 14px;overflow-wrap:anywhere}
+  .msg-student .bubble{background:var(--accent-soft);border-color:#cfe6dc;border-bottom-right-radius:5px}
+  .msg-pip .bubble{border-bottom-left-radius:5px}
+  .who{display:block;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:3px}
+  .msg-text{font-size:16px;line-height:1.5}
+  .msg-intro .bubble{background:#f7f9f6}
+  @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+  .pip-status{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13.5px;margin:4px 0 10px;padding-left:44px}
+  .dots{display:inline-flex;gap:4px}
+  .dots span{width:6px;height:6px;border-radius:50%;background:#8ba398;animation:bounce 1s infinite}
+  .dots span:nth-child(2){animation-delay:.15s}
+  .dots span:nth-child(3){animation-delay:.3s}
+  @keyframes bounce{0%,60%,100%{transform:none;opacity:.5}30%{transform:translateY(-4px);opacity:1}}
+
+  .composer{margin-top:14px;background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:14px;box-shadow:var(--shadow)}
+  .composer-row{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
+  .counter{margin-right:auto;color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums}
+  .composer-actions{display:flex;gap:8px}
+  .mic{font-size:14px;padding:10px 14px;min-height:46px}
+  .mic[aria-pressed="true"]{background:#fbebeb;border-color:#e0b4b4;color:#7d1f1f}
+  .mic svg{width:16px;height:16px}
+
+  .error{margin:16px 0 0;padding:15px;border-radius:12px;border:1px solid #e6c3c3;background:#fdf1f1}
+  .error-title{font-weight:700;margin-bottom:4px}
+  .error-body{font-size:14.5px;color:#5c3333}
+  .error .actions{margin-top:12px}
+  .error .btn{min-height:46px;font-size:14.5px}
+
+  /* gap map */
+  .gaps{list-style:none;padding:0;display:flex;flex-direction:column;gap:12px;margin-top:20px}
+  .gap{
+    background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 15px;box-shadow:var(--shadow);
+    animation:rise .34s ease both;animation-delay:calc(var(--i,0) * 70ms);
+  }
+  .gap-top{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+  .gap-icon{width:22px;height:22px;flex:0 0 auto}
+  .gap-icon svg{width:100%;height:100%;display:block}
+  .gap-concept{font-weight:700;font-size:16.5px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+  .gap-status{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:4px 9px;border-radius:999px;border:1px solid transparent}
+  .gap-correct{border-left:4px solid var(--ok)}
+  .gap-correct .gap-icon,.gap-correct .gap-status{color:var(--ok)}
+  .gap-correct .gap-status{background:var(--ok-bg);border-color:#c6e2d1}
+  .gap-missing{border-left:4px solid var(--miss)}
+  .gap-missing .gap-icon,.gap-missing .gap-status{color:var(--miss)}
+  .gap-missing .gap-status{background:var(--miss-bg);border-color:#ebd8b0}
+  .gap-wrong{border-left:4px solid var(--wrong)}
+  .gap-wrong .gap-icon,.gap-wrong .gap-status{color:var(--wrong)}
+  .gap-wrong .gap-status{background:var(--wrong-bg);border-color:#e6c3c3}
+  .gap-label{font-size:11.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:11px 0 4px}
+  .gap-quote{border-left:3px solid #d8e0db;padding:2px 0 2px 11px;color:#33443d;font-size:15px}
+  .gap-ask{font-size:15.5px}
+  .gap-meta{display:flex;flex-direction:column;gap:7px;margin-top:9px}
+  .gap-meta-row{display:flex;gap:8px;align-items:baseline;font-size:14.5px;flex-wrap:wrap}
+  .gap-meta-key{color:var(--muted);font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;flex:0 0 auto}
+  .kw{display:inline-block;padding:4px 10px;border-radius:8px;background:#f1f3f0;border:1px solid var(--line);font-size:13.5px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .score{margin-top:14px;padding:13px 15px;border-radius:12px;background:#f7f9f6;border:1px solid var(--line);font-size:15px}
+  .score strong{font-weight:700}
+  .score-note{display:block;color:var(--muted);font-size:13px;margin-top:3px}
+  .summary{margin-top:18px;padding:14px 15px;border-radius:12px;background:var(--accent-soft);border:1px solid #cbe3d9;font-size:15.5px}
+  .wrap-actions{margin-top:22px}
+
+  @media (min-width:640px){
+    main{padding-top:38px}
+    .hero{flex-direction:row;align-items:center;gap:20px}
+    .pip-hero{width:84px;height:84px}
+    .card{padding:24px}
+    .composer{padding:16px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation-duration:.001ms !important;animation-delay:0ms !important;transition-duration:.001ms !important}
+  }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main" data-t="skip">Skip to content</a>
+
+<header class="site-head">
+  <div class="wrap head-inner">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 64 64" focusable="false"><path d="M32 6c13 0 22 8.5 22 22 0 14-9 24-22 24S10 42 10 28C10 14.5 19 6 32 6Z" fill="#0f7a63"/><circle cx="24" cy="28" r="4" fill="#fff"/><circle cx="40" cy="28" r="4" fill="#fff"/><circle cx="25" cy="28" r="1.8" fill="#0b3f34"/><circle cx="41" cy="28" r="1.8" fill="#0b3f34"/><path d="M26 38c2 2 10 2 12 0" stroke="#fff" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg>
+      </span>
+      <span class="brand-text"><strong data-t="brandName">Teach the AI</strong><span data-t="brandSub">Научи ИИ</span></span>
+    </div>
+    <div class="lang" role="group" aria-label="Language / Язык">
+      <button type="button" class="lang-btn" data-lang="en" aria-pressed="true">EN</button>
+      <button type="button" class="lang-btn" data-lang="ru" aria-pressed="false">RU</button>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+
+  <!-- 1. landing -->
+  <section id="view-landing" class="view" aria-labelledby="landing-title">
+    <div class="hero">
+      <div class="pip-hero" aria-hidden="true">
+        <svg viewBox="0 0 64 64" focusable="false"><path d="M32 6c13 0 22 8.5 22 22 0 14-9 24-22 24S10 42 10 28C10 14.5 19 6 32 6Z" fill="#0f7a63"/><circle cx="24" cy="28" r="4.4" fill="#fff"/><circle cx="40" cy="28" r="4.4" fill="#fff"/><circle cx="25" cy="28" r="2" fill="#0b3f34"/><circle cx="41" cy="28" r="2" fill="#0b3f34"/><path d="M26 38c2 2 10 2 12 0" stroke="#fff" stroke-width="2.4" stroke-linecap="round" fill="none"/><path d="M32 6c0-3 3-5 6-4" stroke="#0f7a63" stroke-width="3" stroke-linecap="round" fill="none"/></svg>
+      </div>
+      <div>
+        <h1 id="landing-title" data-t="h1">Explain it. Find your gaps.</h1>
+        <p class="lede" data-t="lede">Teach a topic to Pip, a curious classmate. Pip only asks questions. The thinking stays yours.</p>
+      </div>
+    </div>
+
+    <div id="notice" class="notice" role="status" tabindex="-1" hidden></div>
+
+    <form id="start-form" class="card" novalidate>
+      <label class="label" for="topic" data-t="topicLabel">What topic?</label>
+      <input id="topic" class="input" type="text" maxlength="90" autocomplete="off" spellcheck="false" data-t-ph="topicPh" placeholder="e.g. Photosynthesis" required>
+      <div class="chips-wrap">
+        <span class="chips-label" id="chips-label" data-t="chipsLabel">Try one:</span>
+        <div class="chips" id="chips" role="group" aria-labelledby="chips-label"></div>
+      </div>
+      <fieldset class="fieldset">
+        <legend class="label" data-t="levelLabel">School level</legend>
+        <div class="levels">
+          <label class="level"><input type="radio" name="level" value="primary"><span data-t="levelPrimary">Primary</span></label>
+          <label class="level"><input type="radio" name="level" value="middle" checked><span data-t="levelMiddle">Middle</span></label>
+          <label class="level"><input type="radio" name="level" value="high"><span data-t="levelHigh">High school</span></label>
+        </div>
+      </fieldset>
+      <p class="privacy">
+        <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2l6 2.4v5.1c0 3.6-2.4 6.9-6 8.5-3.6-1.6-6-4.9-6-8.5V4.4L10 2z" fill="none" stroke="#55675f" stroke-width="1.5"/><path d="M7.2 9.6l2 2 3.6-3.8" fill="none" stroke="#55675f" stroke-width="1.5" stroke-linecap="round"/></svg>
+        <span data-t="privacy">Don’t type personal info. Nothing is saved.</span>
+      </p>
+      <div class="actions">
+        <button class="btn btn-primary" type="submit" data-t="start">Start explaining</button>
+        <button class="btn btn-ghost" type="button" id="example-btn" data-t="watchExample">Watch example</button>
+      </div>
+      <p class="fineprint" data-t="exampleNote">The example is recorded. It makes no AI call.</p>
+    </form>
+  </section>
+
+  <!-- 2. session -->
+  <section id="view-session" class="view" aria-labelledby="session-title" hidden>
+    <h1 class="sr-only" id="session-title" data-t="sessionTitle">Explain the topic to Pip</h1>
+    <div class="session-bar">
+      <button type="button" class="btn btn-quiet" id="back-btn"><span aria-hidden="true">←</span> <span data-t="back">New topic</span></button>
+      <span class="pill" id="topic-pill"></span>
+      <span class="turn" id="turn-label"></span>
+    </div>
+    <div id="example-banner" class="banner" hidden></div>
+
+    <div class="thread" id="thread"></div>
+    <div class="pip-status" id="pip-status" hidden>
+      <span class="dots" aria-hidden="true"><span></span><span></span><span></span></span>
+      <span data-t="thinking">Pip is thinking…</span>
+    </div>
+    <div class="sr-only" id="pip-live" aria-live="polite" aria-atomic="true"></div>
+
+    <div class="error" id="error" role="alert" hidden>
+      <p class="error-title" id="error-title"></p>
+      <p class="error-body" id="error-body"></p>
+      <div class="actions">
+        <button type="button" class="btn btn-primary" id="retry-btn" data-t="tryAgain">Try again</button>
+        <button type="button" class="btn btn-ghost" id="error-example" data-t="watchExample">Watch example</button>
+      </div>
+    </div>
+
+    <form id="say-form" class="composer" novalidate>
+      <label class="label" for="say" id="say-label" data-t="sayLabel">Your explanation</label>
+      <textarea id="say" class="input textarea" maxlength="2000" rows="4" data-t-ph="sayPh" placeholder="Start anywhere. Pip will ask about the rest."></textarea>
+      <div class="composer-row">
+        <span class="counter" id="counter">0 / 2000</span>
+        <div class="composer-actions">
+          <button type="button" class="btn btn-ghost mic" id="mic-btn" aria-pressed="false" hidden>
+            <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><rect x="7" y="2.5" width="6" height="9" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4.5 9.5a5.5 5.5 0 0011 0M10 15v3M7.5 18h5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            <span id="mic-label" data-t="speak">Speak</span>
+          </button>
+          <button type="submit" class="btn btn-primary" id="send-btn" data-t="send">Send</button>
+        </div>
+      </div>
+      <p class="fineprint" id="say-hint" data-t="hint">Two or three sentences is enough. No personal details.</p>
+    </form>
+  </section>
+
+  <!-- 3. gap map -->
+  <section id="view-gaps" class="view" aria-labelledby="gaps-title" hidden>
+    <p class="eyebrow" data-t="gapsEyebrow">Session finished</p>
+    <h1 id="gaps-title" tabindex="-1" data-t="gapsTitle">Your gap map</h1>
+    <p class="lede" data-t="gapsLede">These are gaps, not answers. Pip never gives the answer. That part is yours.</p>
+    <p class="pill" id="gaps-meta" style="margin-top:14px"></p>
+    <p class="banner" id="gaps-demo" hidden></p>
+    <ul class="gaps" id="gap-list"></ul>
+    <p class="score" id="gap-score" hidden></p>
+    <p class="summary" id="gap-summary" hidden></p>
+    <div class="actions wrap-actions">
+      <button type="button" class="btn btn-primary" id="again-btn" data-t="again">Explain again</button>
+      <button type="button" class="btn btn-ghost" id="new-btn" data-t="newTopic">New topic</button>
+      <button type="button" class="btn btn-ghost" id="copy-btn" data-t="copy">Copy gap map</button>
+    </div>
+    <p class="fineprint" id="copy-status" aria-live="polite"></p>
+  </section>
+
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------------------------------------------------------------- */
+  /* All UI strings live here. English is the default.                */
+  /* ---------------------------------------------------------------- */
+
+  var STRINGS = {
+    en: {
+      pageTitle: 'Teach the AI — learn by explaining',
+      skip: 'Skip to content',
+      brandName: 'Teach the AI',
+      brandSub: 'Научи ИИ',
+      h1: 'Explain it. Find your gaps.',
+      lede: 'Teach a topic to Pip, a curious classmate. Pip only asks questions. The thinking stays yours.',
+      topicLabel: 'What topic?',
+      topicPh: 'e.g. Photosynthesis',
+      chipsLabel: 'Try one:',
+      chips: ['Photosynthesis', 'Newton’s laws', 'Water cycle', 'Supply & demand', 'Fractions'],
+      levelLabel: 'School level',
+      levelPrimary: 'Primary',
+      levelMiddle: 'Middle',
+      levelHigh: 'High school',
+      privacy: 'Don’t type personal info. Nothing is saved.',
+      start: 'Start explaining',
+      watchExample: 'Watch example',
+      exampleNote: 'The example is recorded. It makes no AI call.',
+      sessionTitle: 'Explain the topic to Pip',
+      back: 'New topic',
+      exampleBadge: 'Recorded example session. No AI call.',
+      demoBadge: 'Demo mode — recorded answers',
+      demoTag: 'demo mode',
+      thinking: 'Pip is thinking…',
+      sayLabel: 'Your explanation',
+      sayPh: 'Start anywhere. Pip will ask about the rest.',
+      answerPh: 'Your answer to Pip…',
+      examplePh: 'This is a recorded session.',
+      send: 'Send',
+      speak: 'Speak',
+      stop: 'Stop',
+      hint: 'Two or three sentences is enough. No personal details.',
+      hintAnswer: 'Answer in your own words. “I don’t know” is a fine answer.',
+      youName: 'You',
+      pipIntro: 'Hi, I’m Pip. I don’t know this topic at all. Start explaining and I’ll ask when I get lost.',
+      startExplaining: 'Start explaining',
+      questionOf: 'Question {n} of {total}',
+      tryAgain: 'Try again',
+      busyTitle: 'The AI is busy right now.',
+      busyBody: 'Wait a minute and try again. Or watch the example to see how the session works.',
+      errorTitle: 'Something went wrong.',
+      errorBody: 'Try again. If it keeps failing, the example still works.',
+      offlineTitle: 'No connection.',
+      offlineBody: 'Check your connection and try again. The example works offline.',
+      notice_test_question: 'That looks like a test question. Pick a topic you can explain in your own words, like the water cycle or fractions.',
+      notice_sensitive: 'This app is for school topics only. For health, legal or personal advice, ask a trusted adult.',
+      notice_empty: 'Write a topic first — one or two words is fine.',
+      gapsEyebrow: 'Session finished',
+      gapsTitle: 'Your gap map',
+      gapsLede: 'These are gaps, not answers. Pip never gives the answer. That part is yours.',
+      scoreLabel: 'Explanation check',
+      scoreNote: 'A rough guide from your words only. It is not a school grade; it can be wrong.',
+      statusCorrect: 'Correct',
+      statusMissing: 'Missing',
+      statusWrong: 'Wrong',
+      youSaid: 'You said',
+      thinkAbout: 'Think about',
+      searchWord: 'Search',
+      again: 'Explain again',
+      newTopic: 'New topic',
+      copy: 'Copy gap map',
+      copied: 'Copied.',
+      copyFailed: 'Copy did not work. Select the text and copy it yourself.',
+      exampleTag: 'example',
+      summaryLabel: 'Pip says',
+      iconCorrect: 'Correct',
+      iconMissing: 'Missing',
+      iconWrong: 'Wrong'
+    },
+    ru: {
+      pageTitle: 'Научи ИИ — учи, объясняя',
+      skip: 'Перейти к содержимому',
+      brandName: 'Научи ИИ',
+      brandSub: 'Teach the AI',
+      h1: 'Объясни. Найди пробелы.',
+      lede: 'Объясни тему Пипу — любопытному однокласснику. Пип только спрашивает. Думаешь ты.',
+      topicLabel: 'Какая тема?',
+      topicPh: 'например, фотосинтез',
+      chipsLabel: 'Попробуй:',
+      chips: ['Фотосинтез', 'Законы Ньютона', 'Круговорот воды', 'Спрос и предложение', 'Дроби'],
+      levelLabel: 'Класс',
+      levelPrimary: 'Младшие',
+      levelMiddle: 'Средние',
+      levelHigh: 'Старшие',
+      privacy: 'Не пиши личные данные. Ничего не сохраняется.',
+      start: 'Начать объяснять',
+      watchExample: 'Посмотреть пример',
+      exampleNote: 'Пример записан заранее. Запроса к ИИ нет.',
+      sessionTitle: 'Объясни тему Пипу',
+      back: 'Новая тема',
+      exampleBadge: 'Записанный пример. Запроса к ИИ нет.',
+      demoBadge: 'Режим демо — записанные ответы',
+      demoTag: 'демо-режим',
+      thinking: 'Пип думает…',
+      sayLabel: 'Твоё объяснение',
+      sayPh: 'Начни с любого места. Пип спросит про остальное.',
+      answerPh: 'Твой ответ Пипу…',
+      examplePh: 'Это записанный пример.',
+      send: 'Отправить',
+      speak: 'Голос',
+      stop: 'Стоп',
+      hint: 'Двух-трёх предложений достаточно. Без личных данных.',
+      hintAnswer: 'Отвечай своими словами. «Не знаю» — нормальный ответ.',
+      youName: 'Ты',
+      pipIntro: 'Привет, я Пип. Я совсем не знаю эту тему. Начни объяснять, и я спрошу, где потерялся.',
+      startExplaining: 'Начни объяснять',
+      questionOf: 'Вопрос {n} из {total}',
+      tryAgain: 'Попробовать снова',
+      busyTitle: 'ИИ сейчас занят.',
+      busyBody: 'Подожди минуту и попробуй снова. Или посмотри пример — он показывает, как всё работает.',
+      errorTitle: 'Что-то пошло не так.',
+      errorBody: 'Попробуй ещё раз. Если не выходит, пример всё равно работает.',
+      offlineTitle: 'Нет соединения.',
+      offlineBody: 'Проверь соединение и попробуй снова. Пример работает без сети.',
+      notice_test_question: 'Похоже на вопрос из теста. Выбери тему, которую можешь объяснить своими словами: например, круговорот воды или дроби.',
+      notice_sensitive: 'Это приложение для школьных тем. По вопросам здоровья, права или личных советов поговори со взрослым, которому доверяешь.',
+      notice_empty: 'Сначала напиши тему — хватит одного-двух слов.',
+      gapsEyebrow: 'Сессия завершена',
+      gapsTitle: 'Карта пробелов',
+      gapsLede: 'Это пробелы, а не ответы. Пип никогда не даёт ответ. Это твоя часть работы.',
+      scoreLabel: 'Проверка объяснения',
+      scoreNote: 'Ориентир только по твоим словам. Это не оценка; она может ошибаться.',
+      statusCorrect: 'Верно',
+      statusMissing: 'Пропущено',
+      statusWrong: 'Ошибка',
+      youSaid: 'Ты сказал',
+      thinkAbout: 'Подумай',
+      searchWord: 'Поиск',
+      again: 'Объяснить снова',
+      newTopic: 'Новая тема',
+      copy: 'Скопировать карту',
+      copied: 'Скопировано.',
+      copyFailed: 'Не удалось скопировать. Выдели текст и скопируй сам.',
+      exampleTag: 'пример',
+      summaryLabel: 'Пип говорит',
+      iconCorrect: 'Верно',
+      iconMissing: 'Пропущено',
+      iconWrong: 'Ошибка'
+    }
+  };
+
+  var PIP_SVG =
+    '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">' +
+    '<path d="M32 6c13 0 22 8.5 22 22 0 14-9 24-22 24S10 42 10 28C10 14.5 19 6 32 6Z" fill="#0f7a63"/>' +
+    '<circle cx="24" cy="28" r="4" fill="#fff"/><circle cx="40" cy="28" r="4" fill="#fff"/>' +
+    '<circle cx="25" cy="28" r="1.8" fill="#0b3f34"/><circle cx="41" cy="28" r="1.8" fill="#0b3f34"/>' +
+    '<path d="M26 38c2 2 10 2 12 0" stroke="#fff" stroke-width="2.4" stroke-linecap="round" fill="none"/>' +
+    '</svg>';
+
+  var ICONS = {
+    correct:
+      '<svg viewBox="0 0 22 22" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="9.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M6.8 11.3l2.9 2.9 5.6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    missing:
+      '<svg viewBox="0 0 22 22" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="9.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-dasharray="2.4 2.6"/><path d="M8.8 8.7a2.2 2.2 0 1 1 3.2 2c-.7.35-1 .8-1 1.45" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="11" cy="15.3" r="1.05" fill="currentColor"/></svg>',
+    wrong:
+      '<svg viewBox="0 0 22 22" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="9.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7.9 7.9l6.2 6.2M14.1 7.9l-6.2 6.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'
+  };
+
+  /* Recorded sessions. Real answers from Cloudflare Workers AI
+     (@cf/meta/llama-3.3-70b-instruct-fp8-fast), recorded on 15 Dec 2026.
+     Fully client-side: no API call. */
+  var EXAMPLE = {
+    en: {
+      topic: 'Photosynthesis',
+      level: 'middle',
+      total: 4,
+      messages: [
+        { role: 'student', text: "Photosynthesis is how plants make their own food. They take in sunlight, carbon dioxide and water. The sunlight is the energy that powers it. Inside the leaves there are tiny green parts called chloroplasts. The plant turns these into sugar and gives off oxygen. It uses the sugar to grow, and it also gets some food from the soil." },
+        { role: 'pip', text: 'What are chloroplasts?' },
+        { role: 'student', text: 'They catch the light with chlorophyll, the green colour, and that starts the reaction.' },
+        { role: 'pip', text: 'How does the plant turn the chlorophyll into sugar?' },
+        { role: 'student', text: "I'm not sure how it turns it into sugar. I think the light energy starts a reaction, and the plant makes sugar and gives off oxygen." },
+        { role: 'pip', text: 'What happens to the oxygen the plant gives off?' },
+        { role: 'student', text: 'I think it is left over when the water is split, so it just goes out.' },
+        { role: 'pip', text: 'What do you mean by "split" the water?' },
+        { role: 'student', text: "I'm not really sure. I think the water gets broken apart somehow, and the oxygen is left over." }
+      ],
+      gap: {
+        topic: 'Photosynthesis',
+        level: 'middle',
+        items: [
+          { concept: 'Energy source', status: 'correct', evidence: 'The sunlight is the energy that powers it', nudge: null, search: null },
+          { concept: 'Plant inputs', status: 'correct', evidence: 'They take in sunlight, carbon dioxide and water', nudge: null, search: null },
+          { concept: 'Chloroplast function', status: 'correct', evidence: 'They catch the light with chlorophyll, the green colour, and that starts the reaction', nudge: null, search: null },
+          { concept: 'Sugar production', status: 'correct', evidence: 'The plant turns these into sugar', nudge: null, search: null },
+          { concept: 'Water role', status: 'correct', evidence: 'the water gets broken apart somehow, and the oxygen is left over', nudge: null, search: null },
+          { concept: 'Oxygen release', status: 'correct', evidence: 'the plant gives off oxygen', nudge: null, search: null },
+          { concept: 'Soil contribution', status: 'wrong', evidence: 'it also gets some food from the soil', nudge: "Where does most of a plant's food come from?", search: 'plant nutrition photosynthesis' }
+        ],
+        score: 6,
+        scoreReason: 'Clear explanation, but one claim about where plants get food is wrong.',
+        summary: 'You explained most of photosynthesis well. Check the one wrong claim in the map and try again.'
+      }
+    },
+    ru: {
+      topic: 'Фотосинтез',
+      level: 'middle',
+      total: 4,
+      messages: [
+        { role: 'student', text: 'Фотосинтез — это как растения делают себе еду. Они берут солнечный свет, углекислый газ и воду. Свет даёт энергию. В листьях есть зелёные части — хлоропласты. Из этого получается сахар, а кислород растение отдаёт. Сахар оно тратит на рост, и ещё немного еды берёт из почвы.' },
+        { role: 'pip', text: 'Что такое хлоропласты?' },
+        { role: 'student', text: 'Они ловят свет с помощью хлорофилла, зелёного вещества, и запускают реакцию.' },
+        { role: 'pip', text: 'Что такое хлорофилл?' },
+        { role: 'student', text: 'Хлорофилл — это зелёное вещество в листьях, которое ловит свет.' },
+        { role: 'pip', text: 'Почему растение отдаёт кислород?' },
+        { role: 'student', text: 'Мне кажется, он остаётся, когда расщепляется вода, поэтому уходит наружу.' },
+        { role: 'pip', text: 'Что значит "расщепляется вода"?' },
+        { role: 'student', text: 'Я не очень уверен. Мне кажется, вода как-то разлагается, и кислород остаётся лишним.' }
+      ],
+      gap: {
+        topic: 'Фотосинтез',
+        level: 'middle',
+        items: [
+          { concept: 'Энергия для роста', status: 'correct', evidence: 'Свет даёт энергию', nudge: null, search: null },
+          { concept: 'Хлоропласты', status: 'correct', evidence: 'В листьях есть зелёные части — хлоропласты', nudge: null, search: null },
+          { concept: 'Хлорофилл', status: 'correct', evidence: 'ловит свет с помощью хлорофилла', nudge: null, search: null },
+          { concept: 'Продукты фотосинтеза', status: 'correct', evidence: 'Из этого получается сахар, а кислород растение отдаёт', nudge: null, search: null },
+          { concept: 'Реакция расщепления воды', status: 'correct', evidence: 'Мне кажется, он остаётся, когда расщепляется вода', nudge: null, search: null },
+          { concept: 'Источники питания растения', status: 'wrong', evidence: 'и ещё немного еды берёт из почвы', nudge: 'Откуда растение берёт основную часть пищи?', search: 'питание растений фотосинтез' },
+          { concept: 'Цель фотосинтеза', status: 'correct', evidence: 'растения делают себе еду', nudge: null, search: null }
+        ],
+        score: 6,
+        scoreReason: 'Хорошее объяснение, но одна мысль о питании растений неверна.',
+        summary: 'Ты хорошо объяснил фотосинтез. Проверь одну неверную мысль в карте и попробуй ещё раз.'
+      }
+    }
+  };
+
+  /* ---------------------------------------------------------------- */
+  /* State and helpers                                                */
+  /* ---------------------------------------------------------------- */
+
+  var MAX_CHARS = 2000;
+  var MAX_TRANSCRIPT = 12;
+
+  var state = {
+    lang: 'en',
+    topic: '',
+    level: 'middle',
+    transcript: [],
+    total: 4,
+    busy: false,
+    example: false,
+    serverDemo: false,
+    exampleToken: 0,
+    gap: null
+  };
+
+  function $(id) { return document.getElementById(id); }
+
+  function t(key) {
+    var table = STRINGS[state.lang] || STRINGS.en;
+    var value = table[key];
+    if (value === undefined) value = STRINGS.en[key];
+    return value === undefined ? key : value;
+  }
+
+  var els = {
+    notice: $('notice'),
+    topicInput: $('topic'),
+    chips: $('chips'),
+    startForm: $('start-form'),
+    exampleBtn: $('example-btn'),
+    viewLanding: $('view-landing'),
+    viewSession: $('view-session'),
+    viewGaps: $('view-gaps'),
+    backBtn: $('back-btn'),
+    topicPill: $('topic-pill'),
+    turnLabel: $('turn-label'),
+    exampleBanner: $('example-banner'),
+    thread: $('thread'),
+    pipStatus: $('pip-status'),
+    pipLive: $('pip-live'),
+    error: $('error'),
+    errorTitle: $('error-title'),
+    errorBody: $('error-body'),
+    retryBtn: $('retry-btn'),
+    errorExample: $('error-example'),
+    sayForm: $('say-form'),
+    sayInput: $('say'),
+    sayLabel: $('say-label'),
+    sayHint: $('say-hint'),
+    counter: $('counter'),
+    micBtn: $('mic-btn'),
+    micLabel: $('mic-label'),
+    sendBtn: $('send-btn'),
+    gapsMeta: $('gaps-meta'),
+    gapsDemo: $('gaps-demo'),
+    gapList: $('gap-list'),
+    gapScore: $('gap-score'),
+    gapSummary: $('gap-summary'),
+    gapsTitle: $('gaps-title'),
+    againBtn: $('again-btn'),
+    newBtn: $('new-btn'),
+    copyBtn: $('copy-btn'),
+    copyStatus: $('copy-status')
+  };
+
+  function wait(ms) {
+    return new Promise(function (resolve) { setTimeout(resolve, ms); });
+  }
+
+  function updateBanner() {
+    if (state.example) {
+      els.exampleBanner.textContent = t('exampleBadge');
+      els.exampleBanner.hidden = false;
+    } else if (state.serverDemo) {
+      els.exampleBanner.textContent = t('demoBadge');
+      els.exampleBanner.hidden = false;
+    } else {
+      els.exampleBanner.hidden = true;
+    }
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Language                                                         */
+  /* ---------------------------------------------------------------- */
+
+  function applyStatic() {
+    document.documentElement.lang = state.lang;
+    document.title = t('pageTitle');
+    var nodes = document.querySelectorAll('[data-t]');
+    for (var i = 0; i < nodes.length; i += 1) {
+      var key = nodes[i].getAttribute('data-t');
+      if (key && STRINGS[state.lang][key] !== undefined) nodes[i].textContent = t(key);
+    }
+    var phNodes = document.querySelectorAll('[data-t-ph]');
+    for (var j = 0; j < phNodes.length; j += 1) {
+      var phKey = phNodes[j].getAttribute('data-t-ph');
+      if (phKey) phNodes[j].setAttribute('placeholder', t(phKey));
+    }
+    var langButtons = document.querySelectorAll('.lang-btn');
+    for (var k = 0; k < langButtons.length; k += 1) {
+      langButtons[k].setAttribute('aria-pressed', langButtons[k].getAttribute('data-lang') === state.lang ? 'true' : 'false');
+    }
+    renderChips();
+    updateBanner();
+    if (state.gap) renderGaps();
+    renderTurnLabel();
+    updateComposerText();
+    if (state.example) els.sayInput.placeholder = t('examplePh');
+  }
+
+  function setLang(lang) {
+    state.lang = lang === 'ru' ? 'ru' : 'en';
+    applyStatic();
+    if (recognition) recognition.lang = state.lang === 'ru' ? 'ru-RU' : 'en-US';
+  }
+
+  function renderChips() {
+    els.chips.textContent = '';
+    var chips = t('chips');
+    if (!Array.isArray(chips)) return;
+    chips.forEach(function (label) {
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'chip';
+      button.textContent = label;
+      button.addEventListener('click', function () {
+        els.topicInput.value = label;
+        els.topicInput.focus();
+        hideNotice();
+      });
+      els.chips.appendChild(button);
+    });
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Views                                                            */
+  /* ---------------------------------------------------------------- */
+
+  function showView(name) {
+    els.viewLanding.hidden = name !== 'landing';
+    els.viewSession.hidden = name !== 'session';
+    els.viewGaps.hidden = name !== 'gaps';
+    window.scrollTo(0, 0);
+  }
+
+  function showNotice(reason) {
+    if (!reason) { hideNotice(); return; }
+    els.notice.textContent = t('notice_' + reason);
+    els.notice.hidden = false;
+    try { els.notice.focus({ preventScroll: true }); } catch (e) { els.notice.focus(); }
+  }
+
+  function hideNotice() {
+    els.notice.hidden = true;
+    els.notice.textContent = '';
+  }
+
+  function goHome(keepTopic) {
+    stopExample();
+    state.transcript = [];
+    state.gap = null;
+    state.busy = false;
+    state.example = false;
+    state.serverDemo = false;
+    els.gapsDemo.hidden = true;
+    els.gapScore.hidden = true;
+    els.gapScore.textContent = '';
+    els.sayInput.value = '';
+    updateCounter();
+    if (keepTopic && state.topic) els.topicInput.value = state.topic;
+    showView('landing');
+    els.topicInput.focus();
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Topic checks (the Worker repeats and owns these rules)           */
+  /* ---------------------------------------------------------------- */
+
+  function clientTopicCheck(topic) {
+    var sensitive = /(diagnos|symptom|medicat|dosage|prescription|mental health|depress|anxiety|suicid|self[- ]harm|legal advice|lawyer|lawsuit|court case|my (doctor|therapist)|диагноз|симптом|лекарств|дозировк|депресс|тревож|суицид|самоповрежд|юридическ|адвокат|суд(ебн)?)/i;
+    if (sensitive.test(topic)) return 'sensitive';
+    var pasted =
+      /\b(which of the following|choose (the )?(correct|best)|select one|a\)\s|b\)\s|c\)\s|solve for|find x|what is the answer)/i.test(topic) ||
+      /(?:^|\s)(q\d+[).:\-]|question \d+)/i.test(topic) ||
+      (/\?$/.test(topic) && topic.length > 70);
+    return pasted ? 'test_question' : null;
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Session                                                          */
+  /* ---------------------------------------------------------------- */
+
+  function updateCounter() {
+    els.counter.textContent = els.sayInput.value.length + ' / ' + MAX_CHARS;
+  }
+
+  function hideError() {
+    els.error.hidden = true;
+  }
+
+  function showError(kind) {
+    if (kind === 'busy') {
+      els.errorTitle.textContent = t('busyTitle');
+      els.errorBody.textContent = t('busyBody');
+    } else if (kind === 'offline') {
+      els.errorTitle.textContent = t('offlineTitle');
+      els.errorBody.textContent = t('offlineBody');
+    } else {
+      els.errorTitle.textContent = t('errorTitle');
+      els.errorBody.textContent = t('errorBody');
+    }
+    els.error.hidden = false;
+    els.retryBtn.hidden = state.example;
+    els.errorExample.hidden = false;
+  }
+
+  function setThinking(on) {
+    els.pipStatus.hidden = !on;
+    if (on) els.pipLive.textContent = '';
+  }
+
+  function setBusyUI(busy) {
+    els.sendBtn.disabled = busy;
+    els.sayInput.disabled = busy || state.example;
+    els.micBtn.disabled = busy || state.example;
+  }
+
+  function clearThread() {
+    els.thread.textContent = '';
+    els.pipLive.textContent = '';
+    setThinking(false);
+  }
+
+  function scrollThread() {
+    if (typeof els.thread.scrollIntoView === 'function') {
+      els.thread.lastElementChild.scrollIntoView({ block: 'nearest' });
+    }
+  }
+
+  function appendMessage(role, text) {
+    var wrap = document.createElement('div');
+    wrap.className = 'msg msg-' + role;
+
+    if (role === 'pip') {
+      var avatar = document.createElement('div');
+      avatar.className = 'avatar';
+      avatar.innerHTML = PIP_SVG;
+      wrap.appendChild(avatar);
+    }
+
+    var bubble = document.createElement('div');
+    bubble.className = 'bubble';
+
+    var who = document.createElement('span');
+    who.className = 'who';
+    who.textContent = role === 'pip' ? 'Pip' : t('youName');
+
+    var body = document.createElement('p');
+    body.className = 'msg-text';
+    body.textContent = text;
+
+    bubble.appendChild(who);
+    bubble.appendChild(body);
+    wrap.appendChild(bubble);
+    els.thread.appendChild(wrap);
+    scrollThread();
+  }
+
+  function renderTurnLabel() {
+    var asked = 0;
+    for (var i = 0; i < state.transcript.length; i += 1) {
+      if (state.transcript[i].role === 'pip') asked += 1;
+    }
+    if (!asked) {
+      els.turnLabel.textContent = t('startExplaining');
+      return;
+    }
+    els.turnLabel.textContent = t('questionOf').replace('{n}', String(asked)).replace('{total}', String(state.total));
+  }
+
+  function updateComposerText() {
+    if (!els.sayInput) return;
+    if (state.example) {
+      els.sayInput.placeholder = t('examplePh');
+      return;
+    }
+    var asked = state.transcript.some(function (m) { return m.role === 'pip'; });
+    els.sayLabel.textContent = asked ? t('sayLabel') : t('sayLabel');
+    els.sayHint.textContent = asked ? t('hintAnswer') : t('hint');
+    if (!els.sayInput.value) els.sayInput.placeholder = asked ? t('answerPh') : t('sayPh');
+  }
+
+  function beginSession(topic, level) {
+    stopExample();
+    hideNotice();
+    hideError();
+    state.topic = topic;
+    state.level = level;
+    state.transcript = [];
+    state.total = 4;
+    state.gap = null;
+    state.example = false;
+    state.serverDemo = false;
+    state.busy = false;
+
+    els.topicPill.textContent = topic;
+    els.gapsDemo.hidden = true;
+    els.gapScore.hidden = true;
+    els.gapScore.textContent = '';
+    updateBanner();
+    els.sayInput.value = '';
+    els.sayInput.disabled = false;
+    els.micBtn.disabled = false;
+    els.sendBtn.disabled = false;
+    updateCounter();
+
+    clearThread();
+    appendIntro();
+    updateComposerText();
+    renderTurnLabel();
+    showView('session');
+    els.sayInput.focus();
+  }
+
+  function appendIntro() {
+    var wrap = document.createElement('div');
+    wrap.className = 'msg msg-pip msg-intro';
+    var avatar = document.createElement('div');
+    avatar.className = 'avatar';
+    avatar.innerHTML = PIP_SVG;
+    var bubble = document.createElement('div');
+    bubble.className = 'bubble';
+    var who = document.createElement('span');
+    who.className = 'who';
+    who.textContent = 'Pip';
+    var body = document.createElement('p');
+    body.className = 'msg-text';
+    body.textContent = t('pipIntro');
+    bubble.appendChild(who);
+    bubble.appendChild(body);
+    wrap.appendChild(avatar);
+    wrap.appendChild(bubble);
+    els.thread.appendChild(wrap);
+  }
+
+  function submitStudent() {
+    if (state.busy || state.example) return;
+    var text = els.sayInput.value.trim();
+    if (!text) {
+      els.sayInput.focus();
+      return;
+    }
+    if (text.length > MAX_CHARS) text = text.slice(0, MAX_CHARS);
+    if (state.transcript.length >= MAX_TRANSCRIPT) {
+      requestTurn(true);
+      return;
+    }
+    var finalPush = state.transcript.length + 1 >= MAX_TRANSCRIPT - 1;
+    state.transcript.push({ role: 'student', text: text });
+    appendMessage('student', text);
+    els.sayInput.value = '';
+    updateCounter();
+    requestTurn(finalPush);
+  }
+
+  function requestTurn(forceFinal) {
+    if (state.busy) return Promise.resolve();
+    state.busy = true;
+    hideError();
+    setBusyUI(true);
+    setThinking(true);
+
+    var payload = {
+      topic: state.topic,
+      level: state.level,
+      transcript: state.transcript
+    };
+    if (forceFinal) payload.final = true;
+
+    return fetch('/api/turn', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(payload)
+    })
+      .then(function (res) {
+        return res.json().catch(function () { return null; }).then(function (data) {
+          return { ok: res.ok, status: res.status, data: data };
+        });
+      })
+      .then(function (result) {
+        state.busy = false;
+        setThinking(false);
+        setBusyUI(false);
+
+        if (!result.ok || !result.data) {
+          showError(result.status === 429 ? 'busy' : result.status >= 500 ? 'busy' : 'generic');
+          return;
+        }
+        var data = result.data;
+
+        if (data.kind === 'question' && typeof data.question === 'string' && data.question) {
+          state.total = Number(data.total) || state.total;
+          state.serverDemo = data.demoMode === true;
+          updateBanner();
+          state.transcript.push({ role: 'pip', text: data.question });
+          appendMessage('pip', data.question);
+          els.pipLive.textContent = data.question;
+          renderTurnLabel();
+          updateComposerText();
+          els.sayInput.focus();
+          return;
+        }
+        if (data.kind === 'finish') {
+          return requestTurn(true);
+        }
+        var cleanGap = acceptGaps(data);
+        if (cleanGap) {
+          state.gap = cleanGap;
+          if (data.demoMode === true) state.serverDemo = true;
+          renderGaps();
+          els.copyStatus.textContent = '';
+          if (!state.serverDemo) els.exampleBanner.hidden = true;
+          showView('gaps');
+          try { els.gapsTitle.focus({ preventScroll: true }); } catch (e) { els.gapsTitle.focus(); }
+          return;
+        }
+        if (data.kind === 'redirect') {
+          goHome(true);
+          showNotice(data.reason === 'sensitive' ? 'sensitive' : 'test_question');
+          return;
+        }
+        showError('generic');
+      })
+      .catch(function () {
+        state.busy = false;
+        setThinking(false);
+        setBusyUI(false);
+        showError('offline');
+      });
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Gap map                                                          */
+  /* ---------------------------------------------------------------- */
+
+  // The Worker validates the model reply. The page checks again, so a bad
+  // payload can never render a broken map.
+  function acceptGaps(data) {
+    if (!data || data.kind !== 'gaps' || !Array.isArray(data.items)) return null;
+    var valid = data.items.filter(function (item) {
+      return item && typeof item.concept === 'string' && item.concept.trim() &&
+        ['correct', 'missing', 'wrong'].indexOf(item.status) !== -1;
+    });
+    if (valid.length < 3) return null;
+    var score = null;
+    if (typeof data.score === 'number' && isFinite(data.score)) {
+      score = Math.max(0, Math.min(10, Math.round(data.score)));
+    }
+    return {
+      topic: typeof data.topic === 'string' && data.topic.trim() ? data.topic.trim() : state.topic,
+      level: data.level,
+      items: valid.slice(0, 8),
+      score: score,
+      scoreReason: typeof data.scoreReason === 'string' ? data.scoreReason.trim().slice(0, 160) : '',
+      summary: typeof data.summary === 'string' ? data.summary : ''
+    };
+  }
+
+  function levelName(level) {
+    if (level === 'primary') return t('levelPrimary');
+    if (level === 'high') return t('levelHigh');
+    return t('levelMiddle');
+  }
+
+  function statusLabel(status) {
+    if (status === 'correct') return t('statusCorrect');
+    if (status === 'wrong') return t('statusWrong');
+    return t('statusMissing');
+  }
+
+  function renderGaps() {
+    var gap = state.gap;
+    if (!gap) return;
+
+    els.gapsMeta.textContent = gap.topic + ' · ' + levelName(gap.level || state.level) + (state.example ? ' · ' + t('exampleTag') : '') + (state.serverDemo ? ' · ' + t('demoTag') : '');
+    els.gapsDemo.hidden = !state.serverDemo;
+    els.gapsDemo.textContent = state.serverDemo ? t('demoBadge') : '';
+    els.gapList.textContent = '';
+
+    (gap.items || []).forEach(function (item, index) {
+      var li = document.createElement('li');
+      li.className = 'gap gap-' + item.status;
+      li.style.setProperty('--i', String(index));
+
+      var top = document.createElement('div');
+      top.className = 'gap-top';
+
+      var icon = document.createElement('span');
+      icon.className = 'gap-icon';
+      icon.innerHTML = ICONS[item.status] || ICONS.missing;
+
+      var concept = document.createElement('span');
+      concept.className = 'gap-concept';
+      concept.textContent = item.concept;
+
+      var status = document.createElement('span');
+      status.className = 'gap-status';
+      status.textContent = statusLabel(item.status);
+
+      top.appendChild(icon);
+      top.appendChild(concept);
+      top.appendChild(status);
+      li.appendChild(top);
+
+      if (item.evidence) {
+        var label = document.createElement('p');
+        label.className = 'gap-label';
+        label.textContent = t('youSaid');
+        var quote = document.createElement('blockquote');
+        quote.className = 'gap-quote';
+        quote.textContent = '“' + item.evidence + '”';
+        li.appendChild(label);
+        li.appendChild(quote);
+      }
+
+      if (item.nudge) {
+        var label2 = document.createElement('p');
+        label2.className = 'gap-label';
+        label2.textContent = t('thinkAbout');
+        var ask = document.createElement('p');
+        ask.className = 'gap-ask';
+        ask.textContent = item.nudge;
+        li.appendChild(label2);
+        li.appendChild(ask);
+      }
+
+      if (item.search) {
+        var meta = document.createElement('div');
+        meta.className = 'gap-meta';
+        var row = document.createElement('div');
+        row.className = 'gap-meta-row';
+        var key = document.createElement('span');
+        key.className = 'gap-meta-key';
+        key.textContent = t('searchWord');
+        var kw = document.createElement('span');
+        kw.className = 'kw';
+        kw.textContent = item.search;
+        row.appendChild(key);
+        row.appendChild(kw);
+        meta.appendChild(row);
+        li.appendChild(meta);
+      }
+
+      els.gapList.appendChild(li);
+    });
+
+    var scoreNum = typeof gap.score === 'number' && isFinite(gap.score) ? Math.round(gap.score) : null;
+    if (scoreNum !== null) {
+      els.gapScore.hidden = false;
+      els.gapScore.textContent = '';
+      var scoreHead = document.createElement('strong');
+      scoreHead.textContent = t('scoreLabel') + ': ' + scoreNum + '/10';
+      els.gapScore.appendChild(scoreHead);
+      if (gap.scoreReason) {
+        var scoreWhat = document.createElement('span');
+        scoreWhat.textContent = ' — ' + gap.scoreReason;
+        els.gapScore.appendChild(scoreWhat);
+      }
+      var scoreNote = document.createElement('span');
+      scoreNote.className = 'score-note';
+      scoreNote.textContent = t('scoreNote');
+      els.gapScore.appendChild(scoreNote);
+    } else {
+      els.gapScore.hidden = true;
+      els.gapScore.textContent = '';
+    }
+
+    if (gap.summary) {
+      els.gapSummary.textContent = t('summaryLabel') + ': ' + gap.summary;
+      els.gapSummary.hidden = false;
+    } else {
+      els.gapSummary.hidden = true;
+    }
+  }
+
+  function gapMapText() {
+    var gap = state.gap;
+    if (!gap) return '';
+    var lines = [t('gapsTitle') + ' — ' + gap.topic + ' (' + levelName(gap.level || state.level) + ')', ''];
+    var scoreNum = typeof gap.score === 'number' && isFinite(gap.score) ? Math.round(gap.score) : null;
+    if (scoreNum !== null) {
+      lines.push(t('scoreLabel') + ': ' + scoreNum + '/10' + (gap.scoreReason ? ' — ' + gap.scoreReason : ''));
+      lines.push('');
+    }
+    (gap.items || []).forEach(function (item) {
+      lines.push('[' + statusLabel(item.status).toUpperCase() + '] ' + item.concept);
+      if (item.evidence) lines.push('  ' + t('youSaid') + ': "' + item.evidence + '"');
+      if (item.nudge) lines.push('  ' + t('thinkAbout') + ': ' + item.nudge);
+      if (item.search) lines.push('  ' + t('searchWord') + ': ' + item.search);
+      lines.push('');
+    });
+    if (gap.summary) lines.push(t('summaryLabel') + ': ' + gap.summary);
+    return lines.join('\n');
+  }
+
+  function fallbackCopy(text) {
+    var area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', 'readonly');
+    area.style.position = 'fixed';
+    area.style.top = '-1000px';
+    document.body.appendChild(area);
+    area.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    document.body.removeChild(area);
+    if (!ok) throw new Error('copy_failed');
+  }
+
+  function copyGapMap() {
+    var text = gapMapText();
+    if (!text) return;
+    var done = function () { els.copyStatus.textContent = t('copied'); };
+    var failed = function () { els.copyStatus.textContent = t('copyFailed'); };
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(done, function () {
+        try { fallbackCopy(text); done(); } catch (e) { failed(); }
+      });
+      return;
+    }
+    try { fallbackCopy(text); done(); } catch (e) { failed(); }
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Recorded example (no network)                                    */
+  /* ---------------------------------------------------------------- */
+
+  function stopExample() {
+    state.exampleToken += 1;
+    if (state.example) {
+      state.example = false;
+      els.sayInput.disabled = false;
+      els.micBtn.disabled = false;
+      els.sendBtn.disabled = false;
+      els.exampleBanner.hidden = true;
+      updateComposerText();
+    }
+  }
+
+  function playExample() {
+    stopExample();
+    var token = state.exampleToken;
+    var data = EXAMPLE[state.lang] || EXAMPLE.en;
+
+    hideNotice();
+    hideError();
+    state.topic = data.topic;
+    state.level = data.level;
+    state.transcript = [];
+    state.total = data.total;
+    state.gap = null;
+    state.example = true;
+    state.serverDemo = false;
+    state.busy = false;
+    els.gapsDemo.hidden = true;
+
+    els.topicPill.textContent = data.topic;
+    els.sayInput.value = '';
+    els.sayInput.disabled = true;
+    els.micBtn.disabled = true;
+    els.sendBtn.disabled = true;
+    updateBanner();
+    updateCounter();
+    clearThread();
+    renderTurnLabel();
+    showView('session');
+
+    var index = 0;
+    function step() {
+      if (token !== state.exampleToken) return;
+      if (index >= data.messages.length) {
+        state.gap = data.gap;
+        renderGaps();
+        els.copyStatus.textContent = '';
+        els.exampleBanner.hidden = true;
+        els.gapsDemo.hidden = true;
+        showView('gaps');
+        try { els.gapsTitle.focus({ preventScroll: true }); } catch (e) { els.gapsTitle.focus(); }
+        return;
+      }
+      var message = data.messages[index];
+      if (message.role === 'pip') {
+        setThinking(true);
+        wait(850).then(function () {
+          if (token !== state.exampleToken) return;
+          setThinking(false);
+          appendMessage('pip', message.text);
+          state.transcript.push({ role: 'pip', text: message.text });
+          els.pipLive.textContent = message.text;
+          renderTurnLabel();
+          index += 1;
+          wait(650).then(step);
+        });
+        return;
+      }
+      appendMessage('student', message.text);
+      state.transcript.push({ role: 'student', text: message.text });
+      index += 1;
+      wait(500).then(step);
+    }
+
+    wait(300).then(step);
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Mic: optional, hidden when the browser does not support it.       */
+  /* ---------------------------------------------------------------- */
+
+  var SpeechAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var recognition = null;
+  var listening = false;
+
+  function stopListening() {
+    listening = false;
+    els.micBtn.setAttribute('aria-pressed', 'false');
+    els.micLabel.textContent = t('speak');
+    if (recognition) { try { recognition.stop(); } catch (e) {} }
+  }
+
+  if (SpeechAPI) {
+    recognition = new SpeechAPI();
+    recognition.continuous = false;
+    recognition.interimResults = false;
+    recognition.lang = 'en-US';
+    els.micBtn.hidden = false;
+
+    recognition.onresult = function (event) {
+      var text = '';
+      for (var i = event.resultIndex; i < event.results.length; i += 1) {
+        if (event.results[i].isFinal) text += event.results[i][0].transcript;
+      }
+      text = text.trim();
+      if (!text) return;
+      var current = els.sayInput.value.trim();
+      els.sayInput.value = ((current ? current + ' ' : '') + text).slice(0, MAX_CHARS);
+      updateCounter();
+    };
+    recognition.onerror = function () { stopListening(); };
+    recognition.onend = function () {
+      listening = false;
+      els.micBtn.setAttribute('aria-pressed', 'false');
+      els.micLabel.textContent = t('speak');
+    };
+  }
+
+  els.micBtn.addEventListener('click', function () {
+    if (!recognition) return;
+    if (listening) { stopListening(); return; }
+    recognition.lang = state.lang === 'ru' ? 'ru-RU' : 'en-US';
+    try {
+      recognition.start();
+      listening = true;
+      els.micBtn.setAttribute('aria-pressed', 'true');
+      els.micLabel.textContent = t('stop');
+    } catch (e) {
+      stopListening();
+    }
+  });
+
+  /* ---------------------------------------------------------------- */
+  /* Events                                                           */
+  /* ---------------------------------------------------------------- */
+
+  els.startForm.addEventListener('submit', function (event) {
+    event.preventDefault();
+    var topic = els.topicInput.value.trim().replace(/\s+/g, ' ');
+    if (topic.length < 3) {
+      showNotice('empty');
+      els.topicInput.focus();
+      return;
+    }
+    var blocked = clientTopicCheck(topic);
+    if (blocked) { showNotice(blocked); return; }
+    hideNotice();
+    var chosen = document.querySelector('input[name="level"]:checked');
+    state.level = chosen ? chosen.value : 'middle';
+    beginSession(topic, state.level);
+  });
+
+  els.topicInput.addEventListener('input', hideNotice);
+
+  els.exampleBtn.addEventListener('click', function () { playExample(); });
+  els.errorExample.addEventListener('click', function () { playExample(); });
+
+  els.sayForm.addEventListener('submit', function (event) {
+    event.preventDefault();
+    submitStudent();
+  });
+
+  els.sayInput.addEventListener('keydown', function (event) {
+    if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+      event.preventDefault();
+      submitStudent();
+    }
+  });
+
+  els.sayInput.addEventListener('input', updateCounter);
+
+  els.retryBtn.addEventListener('click', function () {
+    hideError();
+    requestTurn(false);
+  });
+
+  els.backBtn.addEventListener('click', function () {
+    goHome(false);
+  });
+
+  els.againBtn.addEventListener('click', function () {
+    if (state.example) { playExample(); return; }
+    beginSession(state.topic, state.level);
+  });
+
+  els.newBtn.addEventListener('click', function () { goHome(true); });
+
+  els.copyBtn.addEventListener('click', copyGapMap);
+
+  var langButtons = document.querySelectorAll('.lang-btn');
+  for (var lb = 0; lb < langButtons.length; lb += 1) {
+    langButtons[lb].addEventListener('click', function () {
+      setLang(this.getAttribute('data-lang'));
+    });
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Start                                                            */
+  /* ---------------------------------------------------------------- */
+
+  applyStatic();
+  updateCounter();
+  updateComposerText();
+  showView('landing');
+})();
+</script>
+</body>
+</html>

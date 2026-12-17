@@ -1,0 +1,12 @@
+{
+  "name": "teach-the-ai",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "description": "Научи ИИ / Teach the AI — reverse-Feynman learning app on a single Cloudflare Worker.",
+  "scripts": {
+    "dev": "wrangler dev",
+    "demo": "node demo/server.mjs",
+    "test": "node tests/validate.test.mjs && node tests/adapters.test.mjs && node tests/replay.test.mjs"
+  }
+}
